@@ -1,0 +1,26 @@
+[book]
+title = "LED Cube 2.0 Handbook"
+description = "A practical guide to the LED Cube 2.0 system — for power users and app developers."
+authors = ["The LED Cube project"]
+language = "en"
+src = "src"
+
+[output.html]
+git-repository-url = "https://github.com/bjoernh/cube-system-documentation"
+edit-url-template = "https://github.com/bjoernh/cube-system-documentation/edit/main/{path}"
+default-theme = "navy"
+preferred-dark-theme = "navy"
+no-section-label = false
+additional-js = ["mermaid.min.js", "mermaid-init.js"]
+
+[output.html.fold]
+enable = true
+level = 1
+
+[output.html.search]
+enable = true
+
+[preprocessor]
+
+[preprocessor.mermaid]
+command = "mdbook-mermaid"
