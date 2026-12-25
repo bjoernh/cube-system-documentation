@@ -44,6 +44,7 @@ Optional packages:
 
 | Package | What it adds |
 |---|---|
+| `cube-battery-dkms` | battery level, for cubes with a supported pack — see [The battery](battery.md) |
 | `cube-gateway` | the companion app's relay (arm64) — see [The companion app](companion-app.md) |
 | `cube-bt` | Bluetooth pairing shim for gamepads — see [The Bluetooth pairing wizard](cube-bt.md) |
 | `cube-mcp` | the MCP server for AI-assisted control — see [The MCP server](mcp.md) |

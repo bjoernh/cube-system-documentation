@@ -40,6 +40,7 @@
 - [The companion app](companion-app.md)
 - [The Bluetooth pairing wizard](cube-bt.md)
 - [Gamepad profiles & multiplayer input](cube-gamepad.md)
+- [The battery](battery.md)
 - [Packaging & installing apps](packaging.md)
 - [The E2E test environment](e2e-test-environment.md)
 - [The cube simulator (cube-sim)](cube-sim.md)

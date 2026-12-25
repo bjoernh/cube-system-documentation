@@ -70,7 +70,7 @@ per-app), a delivery guarantee, and a rate discipline:
 |---|---|---|---|---|
 | `param` | `param.changed`, `params.changed` | per app | coalesce per key | on change |
 | `lifecycle` | `app.started`, `app.stopped`, `app.state`, `focus.changed` | global or per app | **reliable, ordered** | on change |
-| `power` | `power.state` | global | **reliable, ordered** | on change |
+| `power` | `power.state`, `power.battery` | global | **reliable, ordered** | on change |
 | `telemetry` | `app.stats` | focused app | coalesce | throttled (`interval_ms`) |
 | `brightness` | `brightness.changed` | global | coalesce | on change |
 | `input_bindings` | `input.binding_changed`, `input.tuning_changed` | global | **reliable** | on change |
@@ -225,6 +225,15 @@ focused session stays `focused`); `power.state` reports the *display* edge itsel
 so a UI can show a global "asleep" state, and the SDK reports it to the app as a
 pause cause.
 
+```jsonc
+{ "event": "power.battery", "battery": { "percent": 75, "state": "charging", "time_to_full_s": 5400 }, "event_seq": 5019 }
+{ "event": "power.battery", "battery": { "percent": 74, "state": "unknown" }, "event_seq": 5020 }  // the hardware cannot tell
+{ "event": "power.battery", "event_seq": 5021 }                                // battery gone or unreadable
+```
+
+Since protocol 1.3. Sent when the level, state or health of the cube's [battery](battery.md) changes; its
+measurements are only in `status`. Never sent on a cube without one.
+
 ### telemetry
 
 ```jsonc
@@ -295,7 +304,8 @@ and the companion model bind to exactly this shape:
     ]
   },
   "brightness": { "value": 200 },
-  "power": { "state": "active" }
+  "power": { "state": "active",
+             "battery": { "percent": 75, "state": "unknown" } } // omitted without a battery
 }
 ```
 
