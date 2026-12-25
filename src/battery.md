@@ -83,10 +83,20 @@ be added; treat an unfamiliar one as `unknown`.
 
 ## Low-battery warning
 
-At 20 % and again at 10 % a box appears on every face for five seconds. Each warning
+At 10 % and again at 5 % a box appears on every face for five seconds. Each warning
 comes once, and only after two low readings in a row, so a short dip under full
 brightness does not trigger it. It is armed again when the battery is charging or has
 risen five points above the threshold. A warning that falls due while the display is
 blanked waits until it wakes up.
+
+The levels are set in `/etc/cube/system.toml`, one warning per entry; an empty list
+turns the warning off:
+
+```toml
+[power]
+low_battery_warn_percent = [10, 5]
+```
+
+`sudo systemctl kill -s HUP cubed` applies a change without a restart.
 
 The cube does not shut itself down on an empty battery.
