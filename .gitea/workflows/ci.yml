@@ -1,0 +1,16 @@
+# Pull request: build the handbook. Runs in the image from
+# dot/cube-toolchain. The GitHub mirror runs .github/workflows instead.
+name: ci
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: cube-build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test
+        run: mdbook build
