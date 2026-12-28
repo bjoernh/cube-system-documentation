@@ -399,8 +399,8 @@ bool loop() override {
 ### 6.3 IMU
 
 `cube::Imu` reads Linux IIO (`/dev/iio:device*`) directly — no server round-trip,
-no config-file orientation step. The 45° XZ orientation correction the old
-`Mpu6050` applied is built into the wrapper.
+no orientation step in the app. The wrapper applies the mounting angles from
+`[imu]` in `/etc/cube/system.toml` (see [IMU orientation](../input.md#imu-orientation)).
 
 ```cpp
 cube::Imu imu_;                                       // member
@@ -640,7 +640,7 @@ For each app:
 - [ ] Joystick: integer axes/buttons → `cube::Axis` / `cube::Btn`; use
       `justPressed/justReleased/isHeld`; remove any global-quit handling
 - [ ] Blocking menus → `cube::GameStartMenu` ticked from `loop()`
-- [ ] IMU: `Mpu6050` → `cube::Imu`; read fresh each frame; no config-file orientation
+- [ ] IMU: `Mpu6050` → `cube::Imu`; read fresh each frame; no orientation code in the app
 - [ ] Audio: ALSA `snd_pcm_*` → `cube::Speaker` / `cube::Microphone`
 - [ ] Persistence paths → `/var/lib/cube/apps/<name>/`; create dirs defensively
 - [ ] `CMakeLists.txt`: `pkg_check_modules(CUBE REQUIRED IMPORTED_TARGET cube)`;
