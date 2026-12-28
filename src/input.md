@@ -114,6 +114,30 @@ are **not** routed through `cubed`: the app reads the IIO sensor and the ALSA
 microphone directly (the app's systemd unit grants exactly those two device
 classes).
 
+### IMU orientation
+
+How the sensor is mounted is set once per cube, in `/etc/cube/system.toml`. The
+SDKs read it when an app starts and hand your app already corrected values:
+
+```toml
+[imu]
+xy_rotation_deg = 0.0     # about z
+xz_rotation_deg = 45.0    # about y
+yz_rotation_deg = 180.0   # about x
+```
+
+The angles rotate the sensor axes onto the cube axes, which are right-handed:
+`+X` = right, `+Y` = top, `+Z` = front face.
+
+`v_cube = Rz(xy) · Ry(xz) · Rx(yz) · v_sensor`
+
+The values above are the default and match the standard mounting. After a change,
+restart the app; `cubed` itself does not use these values.
+
+cubekit and ledcube-py report vectors in these cube axes. libcube's `cube::Imu`
+uses the axes of `setPixel3D` instead (x = right, y = back, z = down), so its
+vectors can be used directly with voxel coordinates.
+
 ## Debugging input
 
 When a pad "doesn't react", the question is always *where* the signal stops — at the device, in the daemon, on the wire, or in the app's decode. Two opt-in traces answer that end to end. Both are silent and behaviour-neutral unless enabled.

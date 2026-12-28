@@ -275,6 +275,8 @@ behaviour, verified by shared test vectors (§12).
   (`Gravity Vec3`, `UpFace Face`, `Shake float32`, `Available bool`). The
   per-frame snapshot is mandatory SDK behaviour, not app discipline — the
   per-call sysfs read was a measured 90× slowdown trap in libcube-ported apps.
+  Samples are rotated into the cube axes with `[imu]` from
+  `/etc/cube/system.toml`, as in every SDK.
 - Reserved keys never arrive (consumed by `cubed`, SDS §5.7.1).
 
 ### 4.5 Parameters, presets, persistence
