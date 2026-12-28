@@ -64,6 +64,8 @@ Things to note:
   declares `[requires] network = true` in its manifest **and** ships a
   `cube-app@<name>.service.d/50-network.conf` drop-in that relaxes the restriction;
   `cubectl doctor` checks that the two agree.
+- **Other permissions work the same way.** For I²C, SPI, GPIO or low ports, see
+  [Granting an app extra permissions](packaging.md#granting-an-app-extra-permissions).
 
 ## The states
 
