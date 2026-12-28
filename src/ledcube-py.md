@@ -180,7 +180,7 @@ Packaging is deferred to the very end — you never cross-compile or build a
 does it in three verbs:
 
 ```sh
-python -m ledcube new pysnake     # scaffold: main.py, README, a debian/ skeleton (name: [a-z][a-z0-9_]*)
+python -m ledcube new pysnake     # scaffold: main.py, README, a debian/ skeleton (name: [a-z][a-z0-9]*)
 python -m ledcube emit            # write manifest.toml + schema.toml
 python -m ledcube package         # build cube-app-pysnake_<version>_all.deb
 ```
@@ -193,7 +193,10 @@ python -m ledcube package         # build cube-app-pysnake_<version>_all.deb
   /usr/share/cube/apps/<name>/main.py` — what `cubed` runs), with `main.py` +
   the emitted `manifest.toml` + `schema.toml` under
   `/usr/share/cube/apps/<name>/` (other `*.py` files next to `main.py` are copied
-  too). The package is `Architecture: all` and `Depends: python3-ledcube`.
+  too). An app that declares `network=True` also gets the systemd drop-in that opens
+  the network; for other permissions see
+  [Granting an app extra permissions](packaging.md#granting-an-app-extra-permissions).
+  The package is `Architecture: all` and `Depends: python3-ledcube`.
 
 The app deb is tiny by construction — it's a script plus metadata. All the
 compiled weight lives once in **`python3-ledcube`**, the SDK deb built in the

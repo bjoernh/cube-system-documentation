@@ -15,7 +15,8 @@ A packaged app installs exactly three pieces:
 | `/usr/share/cube/apps/<name>/manifest.toml` | identity & requirements |
 | `/usr/share/cube/apps/<name>/schema.toml` | the parameter schema (may be empty) |
 
-There is no per-app systemd unit. Every app runs under the shared template
+There is no per-app systemd unit; an app that needs more than the default sandbox adds
+a [drop-in](#granting-an-app-extra-permissions). Every app runs under the shared template
 `cube-app@<name>.service`, whose `ExecStart` is `/usr/libexec/cube/apps/%i` — so the
 **directory name, the binary name, and the manifest `name` must all match**. At
 startup and on `SIGHUP` (not automatically on install) `cubed` scans
@@ -62,16 +63,139 @@ Two gotchas worth knowing, both learned the hard way:
 - **`category` must be one of** `game`, `visualizer`, `utility`, `demo`, `system`, `wellness`.
   Anything else (`"tool"`, `"visualisation"`, …) fails validation and the app is
   skipped.
-- **Prefer a plain lowercase name without hyphens** (`lcprobe`, not `lc-probe`).
-  The manifest validator accepts `[A-Za-z0-9._-]`, but some tools are stricter
-  (ledcube's scaffold allows only `[a-z][a-z0-9_]*`), and the name doubles as a
-  systemd instance name and a package-name suffix (`cube-app-<name>`).
+- **Use a plain lowercase alphanumeric name, without hyphens or underscores** (`lcprobe`, not
+  `lc-probe`). The manifest validator accepts `[A-Za-z0-9._-]`, but
+  the name doubles as a systemd instance name, where `cubed` escapes everything except
+  letters and digits (`lc-probe` → `lc\x2dprobe`). systemd then refuses to start the unit
+  (`Executable path contains special characters`).
 
 The `[requires]` table is optional, but **if you include it you must declare exactly
 one** of `libcube`, `cubekit` or `cubego` (the SDK the app links), as a version
 requirement. (ledcube apps declare `cubekit`; the `cubego` key needs cubed ≥ 3.3.0.)
-You can also declare resource needs such as `network = true`, which causes the
-right systemd drop-in to be generated.
+You can also declare `network = true`; it goes together with a systemd drop-in that
+opens the sandbox. See [Granting an app extra permissions](#granting-an-app-extra-permissions).
+
+## Granting an app extra permissions
+
+Every app starts in the same tight sandbox (see
+[App lifecycle](lifecycle.md#apps-are-systemd-services)): audio and IIO sensors, but
+no network, I²C, SPI or GPIO. An app that needs more ships a systemd **drop-in** in
+its package:
+
+```text
+/usr/lib/systemd/system/cube-app@<name>.service.d/<NN>-<topic>.conf
+```
+
+systemd merges it over the shared `cube-app@.service` for that one app only. Never
+edit the shared unit: that would widen the sandbox for every app, and the next
+`cubed` upgrade would overwrite it.
+
+List settings such as `DeviceAllow=`, `SupplementaryGroups=` and
+`RestrictAddressFamilies=` **add to** the template's values; single values such as
+`MemoryMax=` **replace** them. So a drop-in contains only what the app needs on top.
+
+### Network
+
+Declare the need in `manifest.toml`:
+
+```toml
+[requires]
+libcube = "^3.0"          # or cubekit / cubego
+network = true
+```
+
+and ship `50-network.conf`:
+
+```ini
+[Service]
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+```
+
+This covers outgoing connections and listening on ports from 1024 up. The file name
+matters: `cubectl doctor` fails if an app has only one of the manifest flag and
+`50-network.conf`. cubekit, cubego and ledcube apps get both from their `network`
+declaration; in a libcube app you write both by hand.
+
+To listen on a port below 1024, add a second drop-in, e.g. `60-low-ports.conf`:
+
+```ini
+[Service]
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+```
+
+### I²C, SPI and GPIO
+
+Device access needs two things: the sandbox must allow the device, and the
+`cube-app` user must have permission on the device node, normally through its group.
+For I²C, ship e.g. `60-i2c.conf`:
+
+```ini
+[Service]
+DeviceAllow=char-i2c rw
+SupplementaryGroups=i2c
+```
+
+| Bus | `DeviceAllow=` | `SupplementaryGroups=` |
+|---|---|---|
+| I²C (`/dev/i2c-*`) | `char-i2c rw` | `i2c` |
+| SPI (`/dev/spidev*`) | `char-spi rw` | `spi` |
+| GPIO (`/dev/gpiochip*`) | `char-gpiochip rw` | `gpio` |
+
+- The bus must be enabled on the Pi and the device node must exist. The groups are the
+  Raspberry Pi OS ones; check with `ls -l /dev/i2c-*`.
+- If a listed group does not exist, the app does not start (`status=216/GROUP` in the
+  journal).
+- Use the `char-…` names (as listed in `/proc/devices`), not path globs such as `/dev/i2c-*`, which grant nothing.
+- This opens every bus of that kind, including devices the cube itself uses. The IMU
+  needs none of it: read it through the SDK or IIO.
+
+### Shipping the drop-in
+
+In a libcube app, install it from `CMakeLists.txt`:
+
+```cmake
+install(FILES systemd/60-i2c.conf
+        DESTINATION lib/systemd/system/cube-app@<name>.service.d)
+```
+
+In a cubekit app based on the template, add it to `override_dh_auto_install` in
+`debian/rules`, which already defines `DROPINDIR`:
+
+```make
+	install -d $(DROPINDIR)
+	install -m0644 systemd/60-i2c.conf $(DROPINDIR)/60-i2c.conf
+```
+
+`python -m ledcube package` ships the network drop-in itself, but has no option for
+others. For a Python app that needs one, add the file to the finished package:
+
+```sh
+dpkg-deb -R cube-app-<name>_<version>_all.deb pkg
+install -D -m0644 60-i2c.conf \
+  "pkg/usr/lib/systemd/system/cube-app@<name>.service.d/60-i2c.conf"
+dpkg-deb --root-owner-group -b pkg cube-app-<name>_<version>_all.deb
+```
+
+### Trying it on a cube
+
+To experiment, or to grant a permission as the cube's owner without rebuilding the
+package, create a local override under `/etc`:
+
+```sh
+sudo systemctl edit cube-app@<name>.service   # opens an editor, reloads systemd
+systemctl cat cube-app@<name>.service         # shows the merged result
+```
+
+Then stop and relaunch the app. If you copy or change drop-in files by hand, run
+`sudo systemctl daemon-reload` first. A file in `/etc` replaces a packaged drop-in of
+the same name.
+
+### Keep it minimal
+
+`cubed` does not review or ask about these permissions: installing the package grants
+them. `cubectl doctor` checks only the network drop-in. Grant just what the app uses,
+say so in its README, and look at the drop-ins of third-party packages before
+installing them.
 
 ## Building a cubekit app
 
