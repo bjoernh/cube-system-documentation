@@ -398,8 +398,9 @@ bool loop() override {
 
 ### 6.3 IMU
 
-`cube::Imu` reads Linux IIO (`/dev/iio:device*`) directly — no server round-trip,
-no orientation step in the app. The wrapper applies the mounting angles from
+`cube::Imu` uses the latest [buffered IMU sample](../input.md#buffered-imu-samples)
+when the sampler is running and uses Linux IIO sysfs reads on older setups.
+The wrapper applies the mounting angles from
 `[imu]` in `/etc/cube/system.toml` (see [IMU orientation](../input.md#imu-orientation)).
 
 ```cpp
