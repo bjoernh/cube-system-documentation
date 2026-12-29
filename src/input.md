@@ -138,6 +138,20 @@ cubekit and ledcube-py report vectors in these cube axes. libcube's `cube::Imu`
 uses the axes of `setPixel3D` instead (x = right, y = back, z = down), so its
 vectors can be used directly with voxel coordinates.
 
+### Buffered IMU samples
+
+On KiSS masterboards with the LSM6DS3, `cube-imu.service` keeps the
+accelerometer and gyroscope enabled and reads their Linux IIO buffers. The SDKs
+read the most recent pair from `/run/cube-imu/latest`; reading the same sample
+from multiple apps does not consume it. Apps get the latest snapshot when they
+request it, and cubekit and ledcube-py update their IMU view once per frame.
+
+Each snapshot contains a Unix timestamp in nanoseconds, three accelerometer
+values in m/s², and three gyroscope values in rad/s, in sensor axes. The SDKs
+apply the mounting correction above. On older setups, the SDKs can still read
+supported devices through their sysfs attributes. The LSM6DS3's buffered
+channels are reserved for the service while it is active.
+
 ## Debugging input
 
 When a pad "doesn't react", the question is always *where* the signal stops — at the device, in the daemon, on the wire, or in the app's decode. Two opt-in traces answer that end to end. Both are silent and behaviour-neutral unless enabled.
